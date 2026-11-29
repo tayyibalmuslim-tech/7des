@@ -539,7 +539,7 @@ function getCompletedWordsRaw(elId){
 }
 
 // رسم صندوق تصحيح لحظي عام (يُستخدم لصندوق الراوي وصندوق المتن كل واحد لوحده)
-// hintState: كائن { hintWordIndex, hintCharsRevealed } خاص بهذا الصندوق تحديداً (راوي أو متن كل واحد له حالته)
+// hintState: كائن { hintWordIndex, hintCount } خاص بهذا الصندوق تحديداً (راوي أو متن كل واحد له حالته)
 function renderLiveCheckGeneric(inputElId, boxElId, originalText, hintState){
   if(!activeQuiz || !liveCheckEnabled) return;
   const box = document.getElementById(boxElId);
@@ -570,13 +570,16 @@ function renderLiveCheckGeneric(inputElId, boxElId, originalText, hintState){
     }
   }
 
-  // تلميح الكلمة التالية (لو مفعّل لهذا الصندوق تحديداً) بيظهر جوه نفس الصندوق مباشرة بعد آخر كلمة مصححة
+  // تلميح الكلمات التالية (لو مفعّل لهذا الصندوق تحديداً) بيظهر جوه نفس الصندوق مباشرة بعد آخر كلمة مصححة
+  // كل ضغطة Ctrl / زرار "الكلمة التالية" بتزوّد كلمة واحدة (hintCount)، وأول ما المستخدم يكتب التلميح بيختفي
   if(hintState && hintState.hintWordIndex !== null && hintState.hintWordIndex !== undefined && hintState.hintWordIndex < originalWords.length){
-    const hintWord = originalWords[hintState.hintWordIndex];
-    const hintCharsCount = hintState.hintCharsRevealed || 0;
-    const displayHint = (hintCharsCount >= hintWord.length) ? hintWord : hintWord.slice(0, hintCharsCount);
-    html.push(`<span class="word-hint">${displayHint}</span>`);
-    items.push({ origIdx: hintState.hintWordIndex, html: html[html.length-1] });
+    const start = hintState.hintWordIndex;
+    const count = Math.max(1, hintState.hintCount || 1);
+    const end = Math.min(start + count, originalWords.length);
+    for(let k = start; k < end; k++){
+      html.push(`<span class="word-hint">${originalWords[k]}</span>`);
+      items.push({ origIdx: k, html: html[html.length-1] });
+    }
   }
 
   const poemLayout = (boxElId === "liveCheckBoxHadith" && activeQuiz.poemLayout) ? activeQuiz.poemLayout : null;
@@ -607,7 +610,7 @@ function liveCheckIfChanged(elId, renderFn, hintState){
   const hintWasShown = hintState.hintWordIndex !== null;
   if(hintWasShown){
     hintState.hintWordIndex = null;
-    hintState.hintCharsRevealed = 0;
+    hintState.hintCount = 0;
   }
   const completed = getCompletedWordsRaw(elId);
   if(hintWasShown || completed !== lastLiveCompleted[elId]){
@@ -629,6 +632,7 @@ function handleQuizInputChange(){
 function handleNarratorInputKey(e){
   if(e.key === "Control"){
     e.preventDefault();
+    if(e.repeat) return; // الضغط المطوّل ما يجريش على الكلمات — كل ضغطة = كلمة
     showLiveWordHintFor("narrator");
     return;
   }
@@ -640,6 +644,7 @@ function handleNarratorInputKey(e){
 function handleQuizInputKey(e){
   if(e.key === "Control"){
     e.preventDefault();
+    if(e.repeat) return; // الضغط المطوّل ما يجريش على الكلمات — كل ضغطة = كلمة
     showLiveWordHintFor("hadith");
     return;
   }
@@ -672,10 +677,13 @@ function showLiveWordHintFor(target){
   if(targetIdx >= words.length){ showToast("وصلت لنهاية النص", true); return; }
 
   if(hintState.hintWordIndex !== targetIdx){
+    // أول ضغطة من المكان الحالي: كلمة واحدة
     hintState.hintWordIndex = targetIdx;
-    hintState.hintCharsRevealed = words[targetIdx].length; // كلمة كاملة
+    hintState.hintCount = 1;
   } else {
-    hintState.hintCharsRevealed = words[targetIdx].length;
+    // ضغطات متتالية من غير كتابة: كل ضغطة تزوّد كلمة
+    if(targetIdx + (hintState.hintCount || 1) >= words.length){ showToast("وصلت لنهاية النص", true); return; }
+    hintState.hintCount = (hintState.hintCount || 1) + 1;
   }
 
   if(useNarrator) liveCheckNarrator(); else liveCheckHadith();
@@ -700,8 +708,8 @@ function openQuiz(bookName, chapterId, numInBook){
 
   activeQuiz = { key, hadith: h, chapterTitle: chapter.title, isPoem, poemLayout: isPoem ? buildPoemWordMap(chapter) : null, revealedWordsCount: 0, lastRating: null, takhrijCorrect: null,
                  hintWordIndex: null, hintCharsRevealed: 0,
-                 narratorHint: { hintWordIndex: null, hintCharsRevealed: 0 },
-                 hadithHint: { hintWordIndex: null, hintCharsRevealed: 0 } };
+                 narratorHint: { hintWordIndex: null, hintCount: 0 },
+                 hadithHint: { hintWordIndex: null, hintCount: 0 } };
 
   document.getElementById("quizTitle").textContent = isPoem ? `تسميع ${chapter.hadiths.length === 1 ? "البيت" : "الباب كاملًا"}: ${chapter.title}` : `تسميع ${h.title || `حديث رقم ${h.numInBook}`} (باب: ${chapter.title})`;
   document.getElementById("quizInput").value = "";
