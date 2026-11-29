@@ -806,12 +806,36 @@ function poemEditorKeyDown(e){
   }
 }
 
+// صندوق الكتابة ارتفاعه ثابت وبيعمل scroll جواه: نخلي السطر اللي بتكتب فيه ظاهر جوه الصندوق،
+// وبعدين نتأكد إن صندوق التصحيح اللي تحته ظاهر في النافذة (من غير ما نزق الصندوق لفوق بزيادة)
+function poemEditorKeepVisible(field){
+  const editor = document.getElementById("poemEditor");
+  const row = field && field.closest(".poem-edit-row");
+  if(!editor || !row) return;
+  const top = row.offsetTop, bottom = top + row.offsetHeight;
+  if(top < editor.scrollTop) editor.scrollTop = top - 4;
+  else if(bottom > editor.scrollTop + editor.clientHeight) editor.scrollTop = bottom - editor.clientHeight + 4;
+
+  const liveBox = document.getElementById("liveCheckBoxHadith");
+  const modal = editor.closest(".modal-box");
+  if(!modal || !liveBox || !liveBox.classList.contains("shown")) return;
+  const mRect = modal.getBoundingClientRect();
+  const eRect = editor.getBoundingClientRect();
+  const lRect = liveBox.getBoundingClientRect();
+  const overflowBottom = lRect.bottom - mRect.bottom;
+  if(overflowBottom > 0){
+    // ننزل بالقدر اللي يظهر التصحيح بس من غير ما أول الصندوق يختفي فوق
+    const room = eRect.top - mRect.top;
+    modal.scrollTop += Math.min(overflowBottom + 8, Math.max(0, room));
+  }
+}
+
 (function initPoemEditor(){
   const editor = document.getElementById("poemEditor");
   if(!editor) return;
   editor.addEventListener("keydown", poemEditorKeyDown);
-  editor.addEventListener("input", poemEditorSync);
-  editor.addEventListener("focusin", poemEditorSync);
+  editor.addEventListener("input", (e) => { poemEditorSync(); poemEditorKeepVisible(e.target); });
+  editor.addEventListener("focusin", (e) => { poemEditorSync(); poemEditorKeepVisible(e.target); });
 })();
 
 // ---------- Quiz (تسميع) ----------
