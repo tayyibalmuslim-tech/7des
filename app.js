@@ -696,6 +696,124 @@ function showLiveWordHint(){
   showLiveWordHintFor(useNarrator ? "narrator" : "hadith");
 }
 
+// ---------- محرر الشعر (صدر/عجز) ----------
+// في كتب الشعر صندوق الكتابة بيتقسم لسطور، كل سطر = بيت فيه خانتين: الصدر (يمين) والعجز (يسار).
+// Tab: من الصدر للعجز (ومن العجز للبيت اللي بعده) — Shift+Tab: للخانة اللي قبلها
+// Enter: بيت جديد يبدأ من الصدر — Backspace في خانة فاضية: يرجع للخانة اللي قبلها (ويشيل البيت لو فاضي)
+// الـ textarea الأصلي (quizInput) بيفضل مخفي وهو مصدر النص، فالتصحيح اللحظي والتحقق والتلميح شغالين زي ما هم.
+function poemEditorFields(){
+  return Array.from(document.querySelectorAll("#poemEditor .poem-edit-half"));
+}
+
+function poemEditorAddRow(afterRow){
+  const editor = document.getElementById("poemEditor");
+  const row = document.createElement("div");
+  row.className = "poem-edit-row";
+  row.innerHTML = `<span class="poem-edit-num"></span>
+    <input type="text" class="poem-edit-half sadr" dir="rtl" autocomplete="off" spellcheck="false" enterkeyhint="next" placeholder="الصدر">
+    <input type="text" class="poem-edit-half ajz" dir="rtl" autocomplete="off" spellcheck="false" enterkeyhint="enter" placeholder="العجز">`;
+  if(afterRow && afterRow.nextSibling) editor.insertBefore(row, afterRow.nextSibling);
+  else editor.appendChild(row);
+  poemEditorRenumber();
+  return row;
+}
+
+function poemEditorRenumber(){
+  document.querySelectorAll("#poemEditor .poem-edit-row").forEach((r, i) => {
+    r.querySelector(".poem-edit-num").textContent = (i + 1) + ".";
+  });
+}
+
+function poemEditorReset(){
+  document.getElementById("poemEditor").innerHTML = "";
+  poemEditorAddRow(null);
+}
+
+// تجميع الخانات في الـ textarea المخفي.
+// بناخد الخانات لحد آخر خانة فيها كلام أو الخانة الواقف فيها (أيهما أبعد)،
+// عشان لما تنتقل بـ Tab/Enter لخانة فاضية، آخر كلمة قبلها تتحسب "مكتملة" وتتصحح فوراً.
+function poemEditorSync(){
+  const fields = poemEditorFields();
+  const focusedIdx = fields.indexOf(document.activeElement);
+  let lastNonEmpty = -1;
+  fields.forEach((f, i) => { if(f.value.trim()) lastNonEmpty = i; });
+  const lastIdx = Math.max(focusedIdx, lastNonEmpty);
+  const parts = fields.slice(0, lastIdx + 1).map((f, i, arr) =>
+    i < arr.length - 1 ? f.value.trim() : f.value.replace(/^\s+/, "")
+  ).filter((v, i, arr) => v !== "" || i === arr.length - 1);
+  const ta = document.getElementById("quizInput");
+  ta.value = parts.length ? parts.join(" ") : "";
+  handleQuizInputChange();
+}
+
+function poemEditorFocus(field, atEnd){
+  if(!field) return;
+  field.focus();
+  const pos = atEnd ? field.value.length : 0;
+  try{ field.setSelectionRange(pos, pos); }catch(_){}
+}
+
+function poemEditorKeyDown(e){
+  const field = e.target;
+  if(!field.classList || !field.classList.contains("poem-edit-half")) return;
+  const row = field.closest(".poem-edit-row");
+  const isSadr = field.classList.contains("sadr");
+
+  if(e.key === "Control"){
+    e.preventDefault();
+    if(e.repeat) return;
+    showLiveWordHintFor("hadith");
+    return;
+  }
+
+  if(e.key === "Tab"){
+    e.preventDefault();
+    if(e.shiftKey){
+      if(!isSadr) poemEditorFocus(row.querySelector(".sadr"), true);
+      else if(row.previousElementSibling) poemEditorFocus(row.previousElementSibling.querySelector(".ajz"), true);
+      return;
+    }
+    if(isSadr){ poemEditorFocus(row.querySelector(".ajz"), false); return; }
+    const next = row.nextElementSibling || poemEditorAddRow(row);
+    poemEditorFocus(next.querySelector(".sadr"), false);
+    return;
+  }
+
+  if(e.key === "Enter"){
+    e.preventDefault();
+    // بيت جديد تحت البيت الحالي مباشرة (لو اللي تحته فاضي ننزل له بدل ما نضيف سطر زيادة)
+    let next = row.nextElementSibling;
+    const nextEmpty = next && !next.querySelector(".sadr").value && !next.querySelector(".ajz").value;
+    if(!nextEmpty) next = poemEditorAddRow(row);
+    poemEditorFocus(next.querySelector(".sadr"), false);
+    return;
+  }
+
+  if(e.key === "Backspace" && field.value === "" ){
+    if(!isSadr){
+      e.preventDefault();
+      poemEditorFocus(row.querySelector(".sadr"), true);
+      return;
+    }
+    const prev = row.previousElementSibling;
+    if(prev){
+      e.preventDefault();
+      const rowEmpty = !row.querySelector(".ajz").value;
+      if(rowEmpty){ row.remove(); poemEditorRenumber(); }
+      poemEditorFocus(prev.querySelector(".ajz"), true);
+      poemEditorSync();
+    }
+  }
+}
+
+(function initPoemEditor(){
+  const editor = document.getElementById("poemEditor");
+  if(!editor) return;
+  editor.addEventListener("keydown", poemEditorKeyDown);
+  editor.addEventListener("input", poemEditorSync);
+  editor.addEventListener("focusin", poemEditorSync);
+})();
+
 // ---------- Quiz (تسميع) ----------
 function openQuiz(bookName, chapterId, numInBook){
   const book = BOOKS.find(b => b.bookName === bookName);
@@ -716,6 +834,11 @@ function openQuiz(bookName, chapterId, numInBook){
   lastLiveCompleted = { narratorInput: null, quizInput: null };
   document.getElementById("quizInput").placeholder = isPoem ? "اكتب أبيات الباب هنا..." : "اكتب متن الحديث هنا بدون تشكيل...";
   document.querySelector(".hadith-field-label").textContent = isPoem ? "أبيات الباب" : "متن الحديث";
+  // الشعر: محرر بخانتين لكل بيت بدل الصندوق الواحد
+  document.getElementById("quizInput").style.display = isPoem ? "none" : "";
+  document.getElementById("poemEditor").classList.toggle("shown", isPoem);
+  document.getElementById("poemEditorHelp").classList.toggle("shown", isPoem);
+  if(isPoem) poemEditorReset(); else document.getElementById("poemEditor").innerHTML = "";
   document.querySelector(".narrator-field-label").style.display = isPoem ? "none" : "";
   document.getElementById("narratorInput").style.display = isPoem ? "none" : "";
   document.getElementById("liveCheckBoxNarrator").style.display = isPoem ? "none" : "";
