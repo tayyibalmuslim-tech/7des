@@ -448,7 +448,9 @@
   .quiz-input:focus{ outline:none; border-color: var(--olive); }
 
   /* محرر الشعر: كل بيت سطر فيه خانتين (صدر وعجز) */
-  .poem-editor{ display:none; border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper); padding: 8px 10px; min-height: 60px; }
+  .poem-editor{ display:none; position: relative; border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper); padding: 8px 10px; min-height: 60px; max-height: 30vh; max-height: 30dvh; overflow-y: auto; overscroll-behavior: contain; }
+  /* في الشعر: صندوق التصحيح كمان ارتفاعه محدود عشان الاتنين يبانوا مع بعض */
+  .poem-editor.shown ~ .live-check-box{ max-height: 30vh; max-height: 30dvh; }
   .poem-editor.shown{ display:block; }
   .poem-editor:focus-within{ border-color: var(--olive); }
   .poem-edit-row{ display:grid; grid-template-columns: auto minmax(0,1fr) minmax(0,1fr); column-gap: 10px; align-items:center; padding: 3px 0; border-bottom: 1px dashed rgba(0,0,0,0.07); }
@@ -907,10 +909,10 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="data/riyad-alsalihin.js?v=202611291700"></script>
-<script src="data/manhaji-hadiths.js?v=202611291700"></script>
-<script src="data/safwat-alzubad.js?v=202611291700"></script>
-<script src="data/ajurrumiyya.js?v=202611291700"></script>
-<script type="module" src="app.js?v=202611291700"></script>
+<script src="data/riyad-alsalihin.js?v=202611291740"></script>
+<script src="data/manhaji-hadiths.js?v=202611291740"></script>
+<script src="data/safwat-alzubad.js?v=202611291740"></script>
+<script src="data/ajurrumiyya.js?v=202611291740"></script>
+<script type="module" src="app.js?v=202611291740"></script>
 </body>
 </html>
