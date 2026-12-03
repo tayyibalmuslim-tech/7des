@@ -241,7 +241,15 @@ function renderCurrentView(){
 }
 
 // ---------- Books List ----------
-const BOOKS = [RIYAD_ALSALIHIN, MANHAJI_HADITHS, SAFWAT_ALZUBAD, AJURRUMIYYA];
+const BOOKS = [RIYAD_ALSALIHIN, MANHAJI_HADITHS, SAFWAT_ALZUBAD, AJURRUMIYYA, NAZM_ALJALI];
+
+// رقم البيت كما في المطبوعة (label) — وأبيات «الاحمرار» ترقيمها بين معقوفين
+function poemNumHtml(h){
+  const lbl = h.label || h.numInBook;
+  const txt = String(lbl).startsWith("[") ? lbl : `${lbl}.`;
+  const note = h.note ? ` title="${String(h.note).replace(/"/g, "&quot;")}"` : "";
+  return `<span class="poem-number${h.ihmirar ? " ihmirar" : ""}"${note}>${txt}</span>`;
+}
 
 function renderBooksList(){
   const wrap = document.getElementById("booksList");
@@ -340,9 +348,10 @@ function renderHadiths(book, chapter){
     const due = isDue(key);
     const verses = chapter.hadiths.map(h =>
       (h.sadr && h.ajz)
-        ? `<div class="poem-verse poem-bayt"><span class="poem-number">${h.numInBook}.</span><span class="poem-sadr">${h.sadr}</span><span class="poem-ajz">${h.ajz}</span></div>`
-        : `<div class="poem-verse"><span class="poem-number">${h.numInBook}.</span> ${h.text}</div>`
+        ? `<div class="poem-verse poem-bayt${h.ihmirar ? " ihmirar-verse" : ""}">${poemNumHtml(h)}<span class="poem-sadr">${h.sadr}</span><span class="poem-ajz">${h.ajz}</span></div>`
+        : `<div class="poem-verse${h.ihmirar ? " ihmirar-verse" : ""}">${poemNumHtml(h)} ${h.text}</div>`
     ).join("");
+    const hasIhmirar = chapter.hadiths.some(h => h.ihmirar);
     const card = document.createElement("div");
     card.className = "hadith-card poem-card";
     card.innerHTML = `
@@ -350,6 +359,7 @@ function renderHadiths(book, chapter){
         <div class="nums">
           <span class="num-pill">${chapter.hadiths.length} بيتًا</span>
           <span class="num-pill">${chapter.sourceTitle || chapter.title}</span>
+          ${hasIhmirar ? '<span class="num-pill ihmirar-pill">[ ] = من الاحمرار</span>' : ""}
         </div>
         ${due ? '<span class="num-pill" style="background:#F5E1DD;color:var(--red-err);font-weight:700;">مستحق للمراجعة</span>' : ""}
       </div>
@@ -458,7 +468,7 @@ function renderPoemRows(layout, items, onlyTouched){
   let out = "";
   for(let v = 0; v <= upto; v++){
     const h = verses[v];
-    const num = `<span class="poem-number">${h.numInBook}.</span>`;
+    const num = poemNumHtml(h);
     if(h.sadr && h.ajz){
       out += `<div class="poem-verse poem-bayt">${num}<span class="poem-sadr">${rows[v][0].join(" ")}</span><span class="poem-ajz">${rows[v][1].join(" ")}</span></div>`;
     } else {
