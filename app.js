@@ -363,7 +363,7 @@ function renderHadiths(book, chapter){
         </div>
         ${due ? '<span class="num-pill" style="background:#F5E1DD;color:var(--red-err);font-weight:700;">مستحق للمراجعة</span>' : ""}
       </div>
-      <div class="hadith-text poem-text" id="hadithText-${safeKey}">${verses}</div>
+      <div class="hadith-text poem-text" id="hadithText-${safeKey}"><div class="poem-grid">${verses}</div></div>
       <div class="hh-actions">
         <button class="btn btn-outline btn-sm" onclick="toggleHadithText(this,'${safeKey}')">إظهار / إخفاء الأبيات</button>
         <button class="btn btn-primary btn-sm" onclick="openQuiz('${book.bookName}', ${chapter.id}, 0)">تسميع ${chapter.hadiths.length === 1 ? "البيت" : "الباب كاملًا"} ✍️</button>
@@ -475,7 +475,7 @@ function renderPoemRows(layout, items, onlyTouched){
       out += `<div class="poem-verse">${num} ${rows[v][0].concat(rows[v][1]).join(" ")}</div>`;
     }
   }
-  return `<div class="poem-text">${out}</div>`;
+  return `<div class="poem-text"><div class="poem-grid">${out}</div></div>`;
 }
 
 // ---------- LCS-based word alignment ----------
