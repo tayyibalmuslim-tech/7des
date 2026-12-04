@@ -47,20 +47,24 @@ async function initFirebase(){
       const syncStatus = document.getElementById("syncStatus");
 
       if(user){
-        authBtn.textContent = user.email;
+        authBtn.textContent = "👤 حسابي";
+        authBtn.title = user.email;
         logoutBtn.style.display = "block";
-        syncStatus.textContent = "متزامن ✓ — " + user.email;
+        syncStatus.textContent = "متزامن ✓";
+        syncStatus.title = user.email;
         loadCloudProgress(user.uid);
       } else {
-        authBtn.textContent = "تسجيل الدخول";
+        authBtn.textContent = "دخول";
+        authBtn.title = "";
         logoutBtn.style.display = "none";
-        syncStatus.textContent = "غير مسجّل دخول — البيانات محلية فقط";
+        syncStatus.textContent = "محلي فقط";
+        syncStatus.title = "غير مسجّل دخول — البيانات محلية فقط";
       }
     });
   }catch(err){
     console.error("فشل تحميل Firebase:", err);
     const syncStatus = document.getElementById("syncStatus");
-    if(syncStatus) syncStatus.textContent = "المزامنة غير متاحة الآن — البيانات محلية فقط";
+    if(syncStatus){ syncStatus.textContent = "المزامنة غير متاحة"; syncStatus.title = "المزامنة غير متاحة الآن — البيانات محلية فقط"; }
     showToast("تعذّر الاتصال بخدمة المزامنة، التطبيق شغال بالبيانات المحلية", true);
   }
 }
