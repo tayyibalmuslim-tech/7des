@@ -298,23 +298,30 @@
     display:none;
   }
   .hadith-card .hadith-text.shown{ display:block; }
-  .poem-text .poem-verse{ margin: 0 0 7px; }
   .poem-text .poem-number{ color: var(--gold); font-weight: 700; font-size: 0.84em; }
   .poem-text .poem-number.ihmirar{ color: #A3312B; }
   .poem-text .ihmirar-verse .poem-sadr, .poem-text .ihmirar-verse .poem-ajz{ color: #A3312B; }
   .num-pill.ihmirar-pill{ color: #A3312B; }
-  .poem-text .poem-bayt{ display: grid; grid-template-columns: auto minmax(0,1fr) minmax(0,1fr); column-gap: 14px; align-items: baseline; padding: 4px 0; border-bottom: 1px dashed rgba(0,0,0,0.06); }
-  .poem-text .poem-bayt:last-child{ border-bottom: 0; }
-  .poem-text .poem-sadr{ text-align: right; }
-  .poem-text .poem-ajz{ text-align: left; }
+  /* شبكة واحدة لكل أبيات الباب: عرض عمود الصدر = أطول صدر، وعرض عمود العجز = أطول عجز،
+     فيقرب الشطران من بعض ويتوسط النظم الصفحة بدل ما كل شطر يروح لطرف */
+  .poem-text .poem-grid{ display: grid; grid-template-columns: auto minmax(0,max-content) minmax(0,max-content); column-gap: 0; justify-content: center; align-items: baseline; }
+  .poem-text .poem-bayt{ display: contents; }
+  .poem-text .poem-bayt > *{ padding: 5px 0; border-bottom: 1px dashed rgba(0,0,0,0.06); }
+  .poem-text .poem-bayt:last-child > *{ border-bottom: 0; }
+  .poem-text .poem-bayt > .poem-number{ padding-left: 12px; }
+  .poem-text .poem-sadr{ text-align: right; padding-left: 1.8em !important; }
+  .poem-text .poem-ajz{ text-align: right; }
+  .poem-text .poem-grid > .poem-verse:not(.poem-bayt){ grid-column: 1 / -1; padding: 4px 0; }
   @media (max-width: 560px){
-    .poem-text .poem-bayt{ column-gap: 10px; font-size: clamp(0.7rem, 3.05vw, 0.95rem); line-height: 1.9; }
+    .poem-text .poem-grid{ font-size: clamp(0.7rem, 3.05vw, 0.95rem); line-height: 1.9; }
+    .poem-text .poem-bayt > .poem-number{ padding-left: 5px; }
+    .poem-text .poem-sadr{ padding-left: 0.9em !important; }
     .poem-text .poem-number{ font-size: 0.75em; }
   }
   @media (max-width: 340px){
-    .poem-text .poem-bayt{ grid-template-columns: auto 1fr; row-gap: 2px; }
-    .poem-text .poem-sadr, .poem-text .poem-ajz{ white-space: normal; }
-    .poem-text .poem-ajz{ grid-column: 2; }
+    .poem-text .poem-grid{ grid-template-columns: auto 1fr; justify-content: stretch; }
+    .poem-text .poem-sadr{ padding-left: 0 !important; border-bottom: 0 !important; }
+    .poem-text .poem-ajz{ grid-column: 2; padding-right: 1.2em !important; }
   }
 
   .hadith-card .takhrij{
@@ -456,17 +463,19 @@
   .poem-editor.shown ~ .live-check-box{ max-height: 30vh; max-height: 30dvh; }
   .poem-editor.shown{ display:block; }
   .poem-editor:focus-within{ border-color: var(--olive); }
-  .poem-edit-row{ display:grid; grid-template-columns: auto minmax(0,1fr) minmax(0,1fr); column-gap: 10px; align-items:center; padding: 3px 0; border-bottom: 1px dashed rgba(0,0,0,0.07); }
+  .poem-edit-row{ display:grid; grid-template-columns: auto minmax(0,1fr) minmax(0,1fr); column-gap: 6px; max-width: 760px; margin: 0 auto; align-items:center; padding: 3px 0; border-bottom: 1px dashed rgba(0,0,0,0.07); }
   .poem-edit-row:last-child{ border-bottom: 0; }
   .poem-edit-num{ color: var(--gold); font-weight:700; font-size: 0.8rem; min-width: 1.6em; text-align:center; }
   .poem-edit-half{ width:100%; min-width:0; font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 1.1rem; line-height: 1.8; padding: 4px 8px; border: 1px solid transparent; border-bottom: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
   .poem-edit-half:focus{ outline:none; border-color: var(--olive); background: rgba(255,255,255,0.5); }
-  .poem-edit-half.ajz{ text-align: left; }
+  .poem-edit-half.sadr{ text-align: left; }
+  .poem-edit-half.ajz{ text-align: right; }
   .poem-editor-help{ display:none; font-size: 0.72rem; color: var(--ink-soft); margin: 4px 2px 0; }
   .poem-editor-help.shown{ display:block; }
   @media (max-width: 480px){
     .poem-edit-row{ grid-template-columns: auto 1fr; row-gap: 2px; }
     .poem-edit-half.ajz{ grid-column: 2; }
+    .poem-edit-half.sadr{ text-align: right; }
   }
 
   .compare-output{
@@ -912,11 +921,11 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="data/riyad-alsalihin.js?v=202612030300"></script>
-<script src="data/manhaji-hadiths.js?v=202612030300"></script>
-<script src="data/safwat-alzubad.js?v=202612030300"></script>
-<script src="data/ajurrumiyya.js?v=202612030300"></script>
-<script src="data/nazm-aljali.js?v=202612030300"></script>
-<script type="module" src="app.js?v=202612030300"></script>
+<script src="data/riyad-alsalihin.js?v=202612040740"></script>
+<script src="data/manhaji-hadiths.js?v=202612040740"></script>
+<script src="data/safwat-alzubad.js?v=202612040740"></script>
+<script src="data/ajurrumiyya.js?v=202612040740"></script>
+<script src="data/nazm-aljali.js?v=202612040740"></script>
+<script type="module" src="app.js?v=202612040740"></script>
 </body>
 </html>
